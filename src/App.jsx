@@ -53,7 +53,7 @@ function SecretPage() {
                 </>
             ) : (
                 <section className="secret-gate" aria-labelledby="secret-gate-title">
-                    <h1 id="secret-gate-title">Enter the password</h1>
+                    <h1 id="secret-gate-title">Enter password</h1>
                     <form className="password-form" onSubmit={handleSubmit}>
                         <label htmlFor="secret-password">Password</label>
                         <input
