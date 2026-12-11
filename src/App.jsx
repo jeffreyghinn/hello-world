@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     BrowserRouter,
     Link,
@@ -26,11 +27,59 @@ function Homepage() {
 }
 
 function SecretPage() {
+    const [password, setPassword] = useState("");
+    const [isUnlocked, setIsUnlocked] = useState(false);
+    const [hasError, setHasError] = useState(false);
+
+    function handleSubmit(event) {
+        event.preventDefault();
+
+        if (password === "password") {
+            setIsUnlocked(true);
+            setHasError(false);
+            return;
+        }
+
+        setHasError(true);
+    }
+
     return (
         <main className="secret-screen">
-            <h1>You found the secret page!</h1>
-            <p>A little hidden corner of my website.</p>
-            <Link to="/homepage">Back to the main page</Link>
+            {isUnlocked ? (
+                <>
+                    <h1>You found the secret page!</h1>
+                    <p>A little hidden corner of my website.</p>
+                    <Link to="/homepage">Back to the main page</Link>
+                </>
+            ) : (
+                <section className="secret-gate" aria-labelledby="secret-gate-title">
+                    <h1 id="secret-gate-title">Enter password</h1>
+                    <form className="password-form" onSubmit={handleSubmit}>
+                        <label htmlFor="secret-password">Password</label>
+                        <input
+                            id="secret-password"
+                            type="password"
+                            value={password}
+                            aria-invalid={hasError}
+                            aria-describedby={hasError ? "password-error" : undefined}
+                            onChange={(event) => {
+                                setPassword(event.target.value);
+                                setHasError(false);
+                            }}
+                        />
+                        <button type="submit">View page</button>
+                        {hasError && (
+                            <p
+                                className="password-error"
+                                id="password-error"
+                                role="alert"
+                            >
+                                Incorrect password. Try again.
+                            </p>
+                        )}
+                    </form>
+                </section>
+            )}
         </main>
     );
 }
