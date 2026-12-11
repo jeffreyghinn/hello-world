@@ -4,6 +4,7 @@
     --page-text: #1b1b1b;
     --muted-text: #666;
     --link-color: #0645ad;
+    --error-color: #b42318;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -12,6 +13,7 @@
         --page-text: #e8e9eb;
         --muted-text: #b5b8bd;
         --link-color: #8ab4f8;
+        --error-color: #ff8a80;
     }
 }
 
@@ -130,5 +132,52 @@ body {
 
 .secret-screen {
     max-width: 40rem;
-    margin: 4rem auto;
+    min-height: calc(100vh - 16px);
+    margin: 0 auto;
+    display: grid;
+    align-content: center;
+    text-align: center;
+}
+
+.password-form {
+    display: grid;
+    gap: 0.75rem;
+    width: min(100%, 20rem);
+    margin: 1.5rem auto 0;
+    text-align: left;
+}
+
+.password-form input,
+.password-form button {
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+}
+
+.password-form input {
+    width: 100%;
+    color: var(--page-text);
+    background: var(--page-background);
+    border: 1px solid var(--muted-text);
+    border-radius: 0.25rem;
+}
+
+.password-form button {
+    color: var(--page-background);
+    background: var(--page-text);
+    border: 1px solid var(--page-text);
+    border-radius: 0.25rem;
+    cursor: pointer;
+}
+
+.password-form input:focus-visible,
+.password-form button:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: 2px;
+}
+
+.password-error {
+    margin: 0;
+    color: var(--error-color);
 }
