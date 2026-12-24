@@ -14,5 +14,11 @@
     "GITHUB_OWNER_ID": "262865766",
     "CONTENT_BRANCH": "main"
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "SITE_ORIGIN": "https://jeffreyghinn-jfg-392-edit-the-homepage-about-me-des-hello-world.jeffreyghinn.workers.dev",
+      "GITHUB_OWNER_ID": "262865766",
+      "CONTENT_BRANCH": "jeffreyghinn/jfg-392-edit-the-homepage-about-me-description"
+    }
+  }
 }
