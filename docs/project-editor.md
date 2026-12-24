@@ -33,7 +33,7 @@ The site keeps showing the imported, deployed project data publicly until a succ
 - OAuth state and PKCE bind the callback to the browser's login attempt. The backend checks the current GitHub account on authenticated reads and writes. GitHub credentials are never returned to JavaScript.
 - Writes require a matching Origin and custom request header; no cross-origin API access is enabled. The Worker rejects oversized/invalid payloads and unsafe link schemes. Responses are not cached.
 - Sign out clears the browser session. It does not revoke the GitHub App authorization; revoke that in GitHub settings if necessary.
-- The first version edits the existing project fields. Adding/removing/reordering projects is not part of the requested editing UI.
+- The editor can change project fields, add a new project, and remove a project after confirmation. These actions only change the draft until Save to GitHub; Cancel discards them. An empty list is allowed, and the existing maximum is 30 projects. Reordering is not supported.
 - Sign-in fails closed if configuration is missing. Public static pages remain readable.
 
 ## Development and verification
