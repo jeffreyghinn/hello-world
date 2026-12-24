@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     BrowserRouter,
     Link,
@@ -14,13 +15,14 @@ import SecretPage from "./SecretPage";
 import WavingHand from "./WavingHand";
 
 function Homepage() {
+    const [session, setSession] = useState(null);
     return (
         <>
             <ProfilePic />
             <h1>Hello!</h1>
             <About />
-            <Projects />
-            <Footer />
+            <Projects session={session} setSession={setSession} />
+            <Footer session={session} />
             <WavingHand />
         </>
     );

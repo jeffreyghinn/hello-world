@@ -14,8 +14,7 @@ async function api(path, options = {}) {
   if (!response.ok) throw new Error(result.error || "The request failed.");
   return result;
 }
-export default function Projects() {
-  const [session, setSession] = useState(null);
+export default function Projects({ session, setSession }) {
   const [draft, setDraft] = useState(null);
   const [sha, setSha] = useState("");
   const [branch, setBranch] = useState("");
@@ -33,7 +32,7 @@ export default function Projects() {
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
     return () => { active = false; };
-  }, []);
+  }, [setSession]);
   useEffect(() => {
     if (!draft) return;
     const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
@@ -68,13 +67,13 @@ export default function Projects() {
   return (
     <section className="projects-section" aria-labelledby="projects-heading">
       <h2 id="projects-heading">A few personal projects</h2>
-      <div className="project-editor-actions">
-        {session?.authenticated ? <>
+      {session?.authenticated && <div className="project-editor-actions">
+        <>
           <span>Signed in as {session.login}</span>
           {!draft && <button type="button" onClick={edit} disabled={busy}>Edit projects</button>}
           <button type="button" onClick={logout} disabled={busy}>Sign out</button>
-        </> : session && <a href="/api/auth/login">Sign in with GitHub to edit</a>}
-      </div>
+        </>
+      </div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Saved to GitHub. <a href={saved.commitUrl} target="_blank" rel="noopener noreferrer">View commit</a>. Public content updates after a successful deployment of that branch; this signed-in view shows the saved content.</p>}
       {draft ? <form className="project-editor" onSubmit={save}>
