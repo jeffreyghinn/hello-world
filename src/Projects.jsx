@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MAX_PROJECTS, createProjectDraft, addDraftProject, removeDraftProject, updateDraftProject, serializeProjectDraft } from "./projectDraft";
 import StoreBadge from "./StoreBadge";
 import publishedProjects from "./projects.json";
@@ -15,7 +16,7 @@ async function api(path, options = {}) {
   if (!response.ok) throw new Error(result.error || "The request failed.");
   return result;
 }
-export default function Projects({ session, setSession }) {
+export default function Projects({ session, setSession, accountControlsTarget }) {
   const [draft, setDraft] = useState(null);
   const pendingFocus = useRef(null);
   const [sha, setSha] = useState("");
@@ -86,14 +87,18 @@ export default function Projects({ session, setSession }) {
   }
   const projects = session?.authenticated && saved ? saved.projects : publishedProjects;
   return (
-    <section className="projects-section" aria-labelledby="projects-heading">
-      <h2 id="projects-heading">A few personal projects</h2>
-      {session?.authenticated && <div className="project-editor-actions">
-        <>
+    <>
+      {session?.authenticated && accountControlsTarget && createPortal(
+        <div className="project-editor-actions" role="group" aria-label="GitHub account">
           <span>Signed in as {session.login}</span>
-          {!draft && <button type="button" onClick={edit} disabled={busy}>Edit projects</button>}
           <button type="button" onClick={logout} disabled={busy}>Sign out</button>
-        </>
+        </div>,
+        accountControlsTarget,
+      )}
+      <section className="projects-section" aria-labelledby="projects-heading">
+      <h2 id="projects-heading">A few personal projects</h2>
+      {session?.authenticated && !draft && <div className="project-editor-actions">
+        <button type="button" onClick={edit} disabled={busy}>Edit projects</button>
       </div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Saved to GitHub. <a href={saved.commitUrl} target="_blank" rel="noopener noreferrer">View commit</a>. Public content updates after a successful deployment of that branch; this signed-in view shows the saved content.</p>}
@@ -126,6 +131,7 @@ export default function Projects({ session, setSession }) {
           {project.storeProductId ? <StoreBadge productId={project.storeProductId} /> : /^https?:\/\//i.test(project.linkUrl || "") && <a href={project.linkUrl} target="_blank" rel="noopener noreferrer">{project.linkText}</a>}
         </li>)}
       </ul>}
-    </section>
+      </section>
+    </>
   );
 }
