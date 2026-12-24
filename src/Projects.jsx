@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MAX_PROJECTS, createProjectDraft, addDraftProject, removeDraftProject, updateDraftProject, serializeProjectDraft } from "./projectDraft";
 import StoreBadge from "./StoreBadge";
 import publishedProjects from "./projects.json";
 import "./Projects.css";
@@ -16,6 +17,7 @@ async function api(path, options = {}) {
 }
 export default function Projects({ session, setSession }) {
   const [draft, setDraft] = useState(null);
+  const pendingFocus = useRef(null);
   const [sha, setSha] = useState("");
   const [branch, setBranch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,10 @@ export default function Projects({ session, setSession }) {
   }, [setSession]);
   useEffect(() => {
     if (!draft) return;
+    if (pendingFocus.current) {
+      document.getElementById(pendingFocus.current)?.focus();
+      pendingFocus.current = null;
+    }
     const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
@@ -43,14 +49,29 @@ export default function Projects({ session, setSession }) {
     setBusy(true); setError("");
     try {
       const result = await api("/api/projects");
-      setDraft(result.projects); setSha(result.sha); setBranch(result.branch);
+      setDraft(createProjectDraft(result.projects)); setSha(result.sha); setBranch(result.branch);
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
+  }
+  function addProject() {
+    if (busy || !draft || draft.length >= MAX_PROJECTS) return;
+    const next = addDraftProject(draft);
+    pendingFocus.current = `project-${next[next.length - 1].id}-name`;
+    setDraft(next);
+    setError("");
+  }
+  function removeProject(id, index, name) {
+    if (busy || !draft || !window.confirm(`Remove ${name || `project ${index + 1}`} from this draft? This is only committed when you save.`)) return;
+    const next = removeDraftProject(draft, id);
+    const neighbor = next[Math.min(index, next.length - 1)];
+    pendingFocus.current = neighbor ? `project-${neighbor.id}-name` : "add-project";
+    setDraft(next);
+    setError("");
   }
   async function save(event) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const result = await api("/api/projects", { method: "POST", body: JSON.stringify({ projects: draft, sha }) });
+      const result = await api("/api/projects", { method: "POST", body: JSON.stringify({ projects: serializeProjectDraft(draft), sha }) });
       setSha(result.sha); setDraft(null);
       setSaved({ projects: result.projects, commitUrl: result.commitUrl });
     } catch (error) { setError(error.message); }
@@ -80,15 +101,21 @@ export default function Projects({ session, setSession }) {
         <p>Saving commits project data to <code>{branch}</code>.</p>
         <fieldset disabled={busy}>
           <legend>Edit projects</legend>
-          {draft.map((project, index) => <fieldset key={index}>
+          <p aria-live="polite">{draft.length} of {MAX_PROJECTS} projects</p>
+          {draft.length === 0 && <p>No projects in this draft. Add a project, or save to publish an empty list.</p>}
+          {draft.map(({ id: projectId, project }, index) => <fieldset key={projectId}>
             <legend>Project {index + 1}</legend>
-            {fields.map(([key, label, maxLength]) => <label key={key} htmlFor={`project-${index}-${key}`}>
+            {fields.map(([key, label, maxLength]) => <label key={key} htmlFor={`project-${projectId}-${key}`}>
               {label}
-              {key === "description" ? <textarea id={`project-${index}-${key}`} value={project[key] || ""} required maxLength={maxLength} onChange={(event) => setDraft((previous) => previous.map((item, i) => i === index ? { ...item, [key]: event.target.value } : item))} /> :
-                <input id={`project-${index}-${key}`} type={key === "linkUrl" ? "url" : "text"} value={project[key] || ""} required={key === "name"} maxLength={maxLength} onChange={(event) => setDraft((previous) => previous.map((item, i) => i === index ? { ...item, [key]: event.target.value } : item))} />}
+              {key === "description" ? <textarea id={`project-${projectId}-${key}`} value={project[key] || ""} required maxLength={maxLength} onChange={(event) => setDraft((previous) => updateDraftProject(previous, projectId, key, event.target.value))} /> :
+                <input id={`project-${projectId}-${key}`} type={key === "linkUrl" ? "url" : "text"} value={project[key] || ""} required={key === "name"} maxLength={maxLength} onChange={(event) => setDraft((previous) => updateDraftProject(previous, projectId, key, event.target.value))} />}
             </label>)}
+            <div className="project-editor-actions">
+              <button type="button" aria-label={`Remove ${project.name || `project ${index + 1}`}`} onClick={() => removeProject(projectId, index, project.name)}>Remove project</button>
+            </div>
           </fieldset>)}
           <div className="project-editor-actions">
+            <button id="add-project" type="button" onClick={addProject} disabled={draft.length >= MAX_PROJECTS}>Add project</button>
             <button type="submit">{busy ? "Saving…" : "Save to GitHub"}</button>
             <button type="button" onClick={() => { if (window.confirm("Discard the unsaved project draft?")) { setDraft(null); setError(""); } }}>Cancel</button>
           </div>
