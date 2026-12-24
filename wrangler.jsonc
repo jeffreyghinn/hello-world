@@ -12,7 +12,7 @@
   "vars": {
     "SITE_ORIGIN": "https://hello-world.jeffreyghinn.workers.dev",
     "GITHUB_OWNER_ID": "262865766",
-    "CONTENT_BRANCH": "jeffreyghinn/jfg-384-edit-site-projects-with-github-sign-in"
+    "CONTENT_BRANCH": "main"
   },
   "previews": {}
 }

@@ -19,9 +19,9 @@ flowchart LR
 
 ## Branch and deployment behavior
 
-`CONTENT_BRANCH` is intentionally set to `jeffreyghinn/jfg-384-edit-site-projects-with-github-sign-in` while this feature is under review. Saves cannot select a branch, repository, path, or commit message from browser input. Keep a staging Worker pointed at this branch. Do not deploy this branch over the production Worker merely to test it.
+`CONTENT_BRANCH` is set to `main`: authenticated reads and saves target the production content branch. Saves cannot select a branch, repository, path, or commit message from browser input. For isolated staging, explicitly override `CONTENT_BRANCH` to a test branch on a separate Worker before testing saves; otherwise even a feature-branch deployment will write to `main`.
 
-When ready to release, change `CONTENT_BRANCH` to the intended production content branch (usually `main`) as a reviewed configuration change. Branch protection must permit these authenticated writes; the application does not bypass branch rules. If production requires pull requests, direct-save commits will be rejected until the workflow is intentionally changed.
+Merge and deploy this feature before using the editor against `main`, so the project data file exists there. Branch protection must permit these authenticated writes; the application does not bypass branch rules. If production requires pull requests, direct-save commits will be rejected until the workflow is intentionally changed.
 
 The repository previously had a deploy script (`npm run deploy`, which builds and invokes Wrangler) but no checked-in GitHub Actions workflow. Cloudflare dashboard build settings were not inspected. Verify Workers Builds is connected to this repository and the intended branch, or configure equivalent CI, before expecting commits to publish automatically. A commit alone does not deploy the site. No automatic deployment has been configured by this change.
 
