@@ -1,0 +1,11 @@
+.project-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1rem 0; }
+.project-editor { max-width: 48rem; }
+.project-editor fieldset { min-width: 0; padding: 1rem; margin: 1rem 0; border: 1px solid var(--muted-text); border-radius: .25rem; }
+.project-editor label { display: grid; gap: .35rem; margin: .75rem 0; }
+.project-editor input, .project-editor textarea, .project-editor-actions button { box-sizing: border-box; padding: .6rem .75rem; font: inherit; color: var(--page-text); background: var(--page-background); border: 1px solid var(--muted-text); border-radius: .25rem; }
+.project-editor input, .project-editor textarea { width: 100%; }
+.project-editor textarea { min-height: 9rem; resize: vertical; }
+.project-editor-actions button { cursor: pointer; }
+.project-editor-actions button:disabled { opacity: .6; cursor: wait; }
+.project-editor :focus-visible, .project-editor-actions :focus-visible { outline: 2px solid var(--link-color); outline-offset: 2px; }
+.projects-section [role="alert"] { color: var(--error-color); }
