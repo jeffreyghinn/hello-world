@@ -12,12 +12,5 @@
     "storeProductId": "9N20DF817NXS",
     "linkUrl": "",
     "linkText": ""
-  },
-  {
-    "name": "Test project",
-    "description": "Test desc.",
-    "storeProductId": "",
-    "linkUrl": "https://example.com",
-    "linkText": "test link"
   }
 ]
