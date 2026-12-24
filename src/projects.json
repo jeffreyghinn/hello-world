@@ -2,11 +2,22 @@
   {
     "name": "WinUI Notes",
     "description": "WinUI Notes is a simple, fast, and lightweight note-taking app for Windows. Whether you're jotting down ideas, creating reminders, or keeping important information close at hand, WinUI Notes provides a clean and distraction-free experience.",
-    "storeProductId": "9nf0jnjqqtzt"
+    "storeProductId": "9nf0jnjqqtzt",
+    "linkUrl": "",
+    "linkText": ""
   },
   {
     "name": "Swoop Minimize",
     "description": "Swoop Minimize gives minimizing a little character. When you minimize a window, it swoops down into the taskbar in one smooth, curving motion and lands in a taskbar button of its own. The button shows a miniature of the window with the app's icon in the corner, so you can see at a glance what's waiting for you. Hover over it for a larger picture, and click it to swoop the window back out to exactly where it was.",
-    "storeProductId": "9N20DF817NXS"
+    "storeProductId": "9N20DF817NXS",
+    "linkUrl": "",
+    "linkText": ""
+  },
+  {
+    "name": "Test project",
+    "description": "Test desc.",
+    "storeProductId": "",
+    "linkUrl": "https://example.com",
+    "linkText": "test link"
   }
 ]
