@@ -16,12 +16,14 @@ import WavingHand from "./WavingHand";
 
 function Homepage() {
     const [session, setSession] = useState(null);
+    const [accountControlsTarget, setAccountControlsTarget] = useState(null);
     return (
         <>
+            <div ref={setAccountControlsTarget} />
             <ProfilePic />
             <h1>Hello!</h1>
             <About session={session} />
-            <Projects session={session} setSession={setSession} />
+            <Projects session={session} setSession={setSession} accountControlsTarget={accountControlsTarget} />
             <Footer session={session} />
             <WavingHand />
         </>
