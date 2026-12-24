@@ -96,3 +96,72 @@ test("current GitHub identity is checked even with a valid session", async (t) =
   t.mock.method(globalThis, "fetch", async () => Response.json({ id: 1234, login: "other" }));
   assert.equal((await worker.fetch(new Request("https://example.com/api/projects", { headers: { Cookie: await sessionCookie() } }), env)).status, 401);
 });
+
+async function beginLogin() {
+  const response = await worker.fetch(new Request(`${env.SITE_ORIGIN}/api/auth/login`), env);
+  assert.equal(response.status, 303);
+  const destination = new URL(response.headers.get("Location"));
+  const state = destination.searchParams.get("state");
+  assert.ok(state);
+  assert.equal(destination.searchParams.get("code_challenge_method"), "S256");
+  const cookie = response.headers.get("Set-Cookie").split(";")[0];
+  return new Request(`${env.SITE_ORIGIN}/api/auth/callback?code=test-code&state=${encodeURIComponent(state)}`, { headers: { Cookie: cookie } });
+}
+test("OAuth callback works with redirect modes supported by the pinned Workers runtime", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push({ url, options });
+    // Simulate Workers before fetch_redirect_error: error mode rejects before I/O.
+    if (options.redirect === "error") throw new TypeError("Unsupported redirect mode");
+    assert.equal(options.redirect, "manual");
+    if (url === "https://github.com/login/oauth/access_token") {
+      const body = JSON.parse(options.body);
+      assert.equal(body.code, "test-code");
+      assert.ok(body.code_verifier);
+      return Response.json({ access_token: "test-token", expires_in: 28800 });
+    }
+    assert.equal(url, "https://api.github.com/user");
+    return Response.json({ id: 262865766, login: "jeffreyghinn" });
+  });
+  const response = await worker.fetch(await beginLogin(), env);
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("Location"), "/homepage");
+  const cookies = response.headers.getSetCookie();
+  assert.ok(cookies.some(cookie => cookie.startsWith("__Host-project-session=") && cookie.includes("HttpOnly") && cookie.includes("Secure")));
+  assert.equal(cookies.some(cookie => cookie.includes("test-token")), false);
+  assert.equal(calls.length, 2);
+});
+test("OAuth token endpoint redirects fail closed without forwarding the code or client secret", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push(url);
+    assert.equal(url, "https://github.com/login/oauth/access_token");
+    assert.equal(options.redirect, "manual");
+    return new Response("Redirecting", { status: 302, headers: { Location: "https://untrusted.example/token" } });
+  });
+  const response = await worker.fetch(await beginLogin(), env);
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("Location"), "/homepage?editor=auth-failed");
+  assert.equal(calls.length, 1);
+  assert.equal(response.headers.getSetCookie().some(cookie => cookie.startsWith("__Host-project-session=")), false);
+});
+test("non-JSON token errors return to the site without leaking the upstream response", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("Not JSON", { status: 200 }));
+  const response = await worker.fetch(await beginLogin(), env);
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("Location"), "/homepage?editor=auth-failed");
+});
+test("GitHub identity redirects cannot establish a session or forward the access token", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push(url);
+    assert.equal(options.redirect, "manual");
+    if (url === "https://github.com/login/oauth/access_token") return Response.json({ access_token: "test-token" });
+    assert.equal(url, "https://api.github.com/user");
+    return new Response(null, { status: 302, headers: { Location: "https://untrusted.example/user" } });
+  });
+  const response = await worker.fetch(await beginLogin(), env);
+  assert.equal(response.headers.get("Location"), "/homepage?editor=forbidden");
+  assert.equal(calls.length, 2);
+  assert.ok(response.headers.getSetCookie().filter(cookie => cookie.startsWith("__Host-project-session=")).every(cookie => cookie.includes("Max-Age=0")));
+});

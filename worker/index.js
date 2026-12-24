@@ -49,7 +49,8 @@ function configured(env) {
 }
 async function github(path, token, options = {}) {
   return fetch(`https://api.github.com${path}`, {
-    ...options, redirect: "error",
+    // Manual mode is supported by the pinned Workers compatibility date.
+    ...options, redirect: "manual",
     headers: { Accept: "application/vnd.github+json", "User-Agent": "hello-world-project-editor", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", ...(options.body ? { "Content-Type": "application/json" } : {}) },
   });
 }
@@ -121,11 +122,12 @@ async function handle(request, env) {
     const cleared = cookie(OAUTH, "", 0);
     if (!pending || !url.searchParams.get("code") || pending.state !== url.searchParams.get("state")) return redirect("/homepage?editor=auth-failed", [cleared]);
     const response = await fetch("https://github.com/login/oauth/access_token", {
-      method: "POST", redirect: "error", headers: { Accept: "application/json", "Content-Type": "application/json" },
+      method: "POST", redirect: "manual", headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code: url.searchParams.get("code"), code_verifier: pending.verifier, redirect_uri: `${env.SITE_ORIGIN}/api/auth/callback` }),
     });
-    const token = await response.json();
-    if (!response.ok || !token.access_token) return redirect("/homepage?editor=auth-failed", [cleared]);
+    if (!response.ok) return redirect("/homepage?editor=auth-failed", [cleared]);
+    const token = await response.json().catch(() => null);
+    if (!token?.access_token) return redirect("/homepage?editor=auth-failed", [cleared]);
     const identity = await github("/user", token.access_token);
     const user = identity.ok ? await identity.json() : null;
     if (String(user?.id) !== env.GITHUB_OWNER_ID) return redirect("/homepage?editor=forbidden", [cleared, cookie(SESSION, "", 0)]);
