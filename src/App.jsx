@@ -20,7 +20,7 @@ function Homepage() {
         <>
             <ProfilePic />
             <h1>Hello!</h1>
-            <About />
+            <About session={session} />
             <Projects session={session} setSession={setSession} />
             <Footer session={session} />
             <WavingHand />
