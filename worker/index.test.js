@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { validateProjects } from "./index.js";
+import worker, { validateProjects, validateAbout } from "./index.js";
 
 const env = {
   SITE_ORIGIN: "https://example.com", GITHUB_OWNER_ID: "262865766",
@@ -164,4 +164,28 @@ test("GitHub identity redirects cannot establish a session or forward the access
   assert.equal(response.headers.get("Location"), "/homepage?editor=forbidden");
   assert.equal(calls.length, 2);
   assert.ok(response.headers.getSetCookie().filter(cookie => cookie.startsWith("__Host-project-session=")).every(cookie => cookie.includes("Max-Age=0")));
+});
+
+test("about-me validation preserves Unicode and rejects invalid content", () => {
+  assert.deepEqual(validateAbout({ description: "  Hello 📝  " }), { description: "Hello 📝" });
+  for (const value of [null, [], {}, { description: " " }, { description: 1 }, { description: "x".repeat(10001) }, { description: "Hi", extra: true }]) assert.throws(() => validateAbout(value));
+});
+test("about-me routes require authentication and reject cross-origin writes", async () => {
+  assert.equal((await worker.fetch(new Request("https://example.com/api/about"), env)).status, 401);
+  assert.equal((await worker.fetch(new Request("https://example.com/api/about", { method: "POST", headers: { Origin: "https://evil.example", "X-Project-Editor": "1" } }), env)).status, 403);
+});
+test("about-me save uses its fixed data path, SHA and configured branch", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push({ url, options });
+    if (url.endsWith("/user")) return Response.json({ id: 262865766 });
+    return Response.json({ content: { sha: "b".repeat(40) }, commit: { html_url: "https://github.com/commit/test" } });
+  });
+  const response = await worker.fetch(new Request("https://example.com/api/about", { method: "POST", headers: { Cookie: await sessionCookie(), Origin: env.SITE_ORIGIN, "X-Project-Editor": "1", "Content-Type": "application/json" }, body: JSON.stringify({ about: { description: "Hello 📝" }, sha: "a".repeat(40), branch: "main" }) }), env);
+  assert.equal(response.status, 200);
+  assert.equal(calls[1].url, "https://api.github.com/repos/jeffreyghinn/hello-world/contents/src/about.json");
+  const body = JSON.parse(calls[1].options.body);
+  assert.equal(body.branch, "test");
+  assert.equal(body.sha, "a".repeat(40));
+  assert.deepEqual(JSON.parse(Buffer.from(body.content, "base64").toString("utf8")), { description: "Hello 📝" });
 });

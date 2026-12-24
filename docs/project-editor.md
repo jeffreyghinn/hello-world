@@ -27,6 +27,30 @@ The repository previously had a deploy script (`npm run deploy`, which builds an
 
 The site keeps showing the imported, deployed project data publicly until a successful deployment. After saving, the signed-in editor shows a local preview of the committed content and a commit link. Clicking Edit reads the latest GitHub file. Concurrent edits are guarded by GitHub's file SHA; a conflict leaves the draft intact. Copy a conflicted draft before canceling/reloading and reconciling changes. Network errors may occur after a commit succeeds; check GitHub before retrying.
 
+## Cloudflare Preview configuration
+
+Cloudflare's generated Wrangler snippet is a configuration-sync instruction, not a build error. [Previews do not inherit production settings](https://developers.cloudflare.com/workers/previews/configuration/). Dashboard changes to Previews Base must also be committed under `previews` in `wrangler.jsonc`.
+
+This PR configures its Preview explicitly.
+
+- `SITE_ORIGIN` is `https://jeffreyghinn-jfg-392-edit-the-homepage-about-me-des-hello-world.jeffreyghinn.workers.dev`, verified from Cloudflare's Preview metadata.
+- `GITHUB_OWNER_ID` remains `262865766`.
+- `CONTENT_BRANCH` is `main`. Both the project and about-me editors read and save files on `main`, including when opened from a Preview. Preview edits change production content and can trigger a production build; they do not become commits on this PR branch. Merge this PR before testing about-me saves so `src/about.json` exists on `main`.
+
+Production variables at the top level remain unchanged. Keep Preview `CONTENT_BRANCH` set to `main` for the shared-content workflow. Once merged, new branches inherit this setting; update existing Preview branches and rebuild them to adopt it. The `SITE_ORIGIN` above is specific to this Preview: update it and the GitHub callback to each Preview’s exact URL rather than copying the production origin. Each Preview still needs its runtime secrets.
+
+Before testing GitHub sign-in, register this exact callback URL with the GitHub App used by the Preview, preferably a separate test App.
+
+```text
+https://jeffreyghinn-jfg-392-edit-the-homepage-about-me-des-hello-world.jeffreyghinn.workers.dev/api/auth/callback
+```
+
+Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and a separate `SESSION_SECRET` of at least 32 random characters as Preview runtime secrets. Production secrets are not inherited. Do not put secret values in Wrangler or build-time `VITE_` variables. Existing Preview secrets were not inspected or changed by this PR.
+
+Cloudflare supports configuring secrets for an individual Preview with `npx wrangler preview secret put NAME --name "jeffreyghinn/jfg-392-edit-the-homepage-about-me-description"`, or through its Preview settings. Use `preview base-config secret put` only when intentionally sharing a secret with new Previews. See [Preview configuration and secrets](https://developers.cloudflare.com/workers/previews/configuration/).
+
+After the updated branch builds, open the Preview URL above. Worker runtime settings are separate from [build variables](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/). A successful build alone does not verify OAuth or an authenticated save.
+
 ## Security and operational notes
 
 - Session and OAuth-state cookies are Secure, HttpOnly, SameSite=Lax, host-only cookies, encrypted with Web Crypto AES-GCM and distinct associated-data purposes. Sessions last at most one hour; sign in again after expiry. Refresh tokens are not retained.

@@ -85,6 +85,10 @@ export function validateProjects(value) {
     return result;
   });
 }
+export function validateAbout(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => key !== "description") || typeof value.description !== "string" || !value.description.trim() || value.description.length > 10000) throw new Error("Provide an about-me description of 1–10,000 characters.");
+  return { description: value.description.trim() };
+}
 async function readBody(request) {
   if (!request.headers.get("Content-Type")?.startsWith("application/json")) throw new Error("Expected JSON.");
   const reader = request.body?.getReader();
@@ -142,7 +146,26 @@ async function handle(request, env) {
   const session = await authorize(request, env);
   if (path === "/api/auth/session" && request.method === "GET") return json({ authenticated: Boolean(session), login: session?.login });
   if (!session) return json({ error: "Sign in with the authorized GitHub account." }, 401);
-  const contentPath = `/repos/${OWNER}/${REPO}/contents/${DATA_PATH}`;
+  const contentPath = `/repos/${OWNER}/${REPO}/contents/${path === "/api/about" ? "src/about.json" : DATA_PATH}`;
+  if (path === "/api/about" && request.method === "GET") {
+    const response = await github(`${contentPath}?ref=${encodeURIComponent(env.CONTENT_BRANCH)}`, session.token);
+    if (!response.ok) return json({ error: "Cannot read about-me data. Check repository permissions." }, 502);
+    const file = await response.json();
+    return json({ about: validateAbout(JSON.parse(decoder.decode(bytes(file.content.replace(/\s/g, ""))))), sha: file.sha, branch: env.CONTENT_BRANCH });
+  }
+  if (path === "/api/about" && request.method === "POST") {
+    let body, about;
+    try {
+      body = await readBody(request);
+      about = validateAbout(body.about);
+      if (typeof body.sha !== "string" || !/^[a-f0-9]{40}$/.test(body.sha)) throw new Error("Reload the editor before saving.");
+    } catch (error) { return json({ error: error.message || "Invalid about-me data." }, 400); }
+    const response = await github(contentPath, session.token, { method: "PUT", body: JSON.stringify({ message: "Update personal site about-me description", content: base64(encoder.encode(`${JSON.stringify(about, null, 2)}\n`)), sha: body.sha, branch: env.CONTENT_BRANCH }) });
+    if ([409, 422].includes(response.status)) return json({ error: "The repository may have changed or rejected the update. Your draft is still here; copy it before reloading the editor." }, 409);
+    if (!response.ok) return json({ error: "GitHub could not save the changes. Check repository permissions and branch rules." }, 502);
+    const result = await response.json();
+    return json({ about, sha: result.content.sha, commitUrl: result.commit.html_url });
+  }
   if (path === "/api/projects" && request.method === "GET") {
     const response = await github(`${contentPath}?ref=${encodeURIComponent(env.CONTENT_BRANCH)}`, session.token);
     if (!response.ok) return json({ error: "Cannot read project data. Check the GitHub App installation and repository permissions." }, 502);
