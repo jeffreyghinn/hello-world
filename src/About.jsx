@@ -67,6 +67,6 @@ export default function About({ session }) {
         </div>
       </fieldset>
     </form> : about.description.split(/\n\s*\n/).map((text, index) => <Fragment key={index}><p style={{ whiteSpace: "pre-wrap" }}>{paragraph(text)}</p></Fragment>)}
-    <h3 className="sign-off">- Jeffrey</h3>
+    <h3 className="sign-off">- Jeffrey Ghinn</h3>
   </section>;
 }
