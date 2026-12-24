@@ -35,9 +35,9 @@ This PR configures its Preview explicitly.
 
 - `SITE_ORIGIN` is `https://jeffreyghinn-jfg-392-edit-the-homepage-about-me-des-hello-world.jeffreyghinn.workers.dev`, verified from Cloudflare's Preview metadata.
 - `GITHUB_OWNER_ID` remains `262865766`.
-- `CONTENT_BRANCH` is `jeffreyghinn/jfg-392-edit-the-homepage-about-me-description`. Both the project and about-me editors read and save files on this branch, not `main`. Test edits therefore become part of this PR; review them before merging.
+- `CONTENT_BRANCH` is `main`. Both the project and about-me editors read and save files on `main`, including when opened from a Preview. Preview edits change production content and can trigger a production build; they do not become commits on this PR branch. Merge this PR before testing about-me saves so `src/about.json` exists on `main`.
 
-Production variables at the top level remain unchanged. These Preview values are specific to this branch. Update both the exact origin and content branch when creating another Preview, and stop using this Preview for edits after its branch is deleted. Do not copy production `SITE_ORIGIN` or `CONTENT_BRANCH` into Preview settings.
+Production variables at the top level remain unchanged. Keep Preview `CONTENT_BRANCH` set to `main` for the shared-content workflow. Once merged, new branches inherit this setting; update existing Preview branches and rebuild them to adopt it. The `SITE_ORIGIN` above is specific to this Preview: update it and the GitHub callback to each Preview’s exact URL rather than copying the production origin. Each Preview still needs its runtime secrets.
 
 Before testing GitHub sign-in, register this exact callback URL with the GitHub App used by the Preview, preferably a separate test App.
 
